@@ -4,11 +4,14 @@
 The released jar has overlapping duplicate entries that zip libraries refuse to copy, so this appends the new
 entries and repoints the central directory, which is what the JVM reads.
 
-Usage: overlay-released-jar.py RELEASED.jar OUTPUT.jar CLASSES_DIR
+Usage: overlay-released-jar.py RELEASED.jar OUTPUT.jar CLASSES_DIR...
 
-CLASSES_DIR holds the class compiled against the released jar, e.g.
-javac --release 21 -proc:none -cp RELEASED.jar -d CLASSES_DIR SupportLibWebViewChromiumFactory.java
-with its androidx.annotation imports and annotations removed (they are compile-only).
+The CLASSES_DIRs hold the patched classes:
+- SupportLibWebViewChromiumFactory, compiled against the released jar, e.g.
+  javac --release 21 -proc:none -cp RELEASED.jar -d CLASSES_DIR SupportLibWebViewChromiumFactory.java
+  with its androidx.annotation imports and annotations removed (they are compile-only).
+- Manga, from `./gradlew :server:compileKotlin` (server/build/classes/kotlin/main). Its inner classes differ from
+  the released jar's only in line numbers (check with javap -c -p), so they are left as released.
 """
 import hashlib
 import struct
@@ -18,9 +21,10 @@ import zlib
 from pathlib import Path
 
 released_path, output_path, *class_roots = map(Path, sys.argv[1:])
-# The only class with changed code
+# The only classes with changed code
 PATCHED = {
     "org/chromium/support_lib_glue/SupportLibWebViewChromiumFactory.class",
+    "suwayomi/tachidesk/manga/impl/Manga.class",
 }
 TIMESTAMP = (0x0000, 0x5D75)  # MS-DOS time and date for new entries, Nov 21 2026; only zip listings read it
 

@@ -391,6 +391,10 @@ object Manga {
     private val applicationDirs: ApplicationDirs by injectLazy()
     private val network: NetworkHelper by injectLazy()
 
+    // As Mihon sends covers: extensions recognise the app's cover requests by no-store and send them as a
+    // browser's image requests. Suwayomi keeps thumbnails in its own cache, so OkHttp's need not store them.
+    private val thumbnailCacheControl = CacheControl.Builder().noStore().build()
+
     private suspend fun fetchHttpSourceMangaThumbnail(
         source: HttpSource,
         mangaEntry: ResultRow,
@@ -411,7 +415,7 @@ object Manga {
         return try {
             source.client
                 .newCall(
-                    GET(thumbnailUrl, source.headers, cache = CacheControl.FORCE_NETWORK),
+                    GET(thumbnailUrl, source.headers, cache = thumbnailCacheControl),
                 ).awaitSuccess()
         } catch (e: HttpException) {
             val tryToRefreshUrl =
